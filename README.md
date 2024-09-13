@@ -10,14 +10,12 @@ in Linux.
 This crate is Linux-specific. Building it for non-Linux platforms, or for
 the Linux kernel, results in an empty crate.
 
-This crate links to [`libsensors`](https://github.com/lm-sensors/lm-sensors), and requires it to be
-installed.
+This crate links to [`libsensors`], and requires it to be installed.
 See below for example installation instructions.
 
 ## Installing `libsensors`
 
-This crate links to [`libsensors`](https://github.com/lm-sensors/lm-sensors), and requires it to be
-installed.
+This crate links to [`libsensors`], and requires it to be installed.
 
 The library, its C header files, and the `clang` compiler need to be installed on the **build machine**.
 On Debian, for example, one can install that as follows:
@@ -37,10 +35,10 @@ $ sudo apt install libsensors5
 This crate depends on some environment variables, and *variants* of those.
 For each environment variable (e.g., `CC`), the following are the accepted
 variants of it:
-- `<var>_<target>`, e.g., `CC_aarch64-unknown-linux-gnu`.
-- `<var>_<target-with-underscores>`, e.g., `CC_aarch64_unknown_linux_gnu`.
-- `TARGET_<var>`, e.g., `TARGET_CC`.
-- `<var>`, e.g., `CC`.
+- `<var>_<target>`, *e.g.,* `CC_aarch64-unknown-linux-gnu`.
+- `<var>_<target-with-underscores>`, *e.g.,* `CC_aarch64_unknown_linux_gnu`.
+- `TARGET_<var>`, *e.g.,* `TARGET_CC`.
+- `<var>`, *e.g.,* `CC`.
 
 The following environment variables (and their variants) affect how this crate
 is built:
@@ -48,6 +46,7 @@ is built:
 - `LMSENSORS_PATH`
 - `LMSENSORS_INCLUDE_DIR`
 - `LMSENSORS_LIB_DIR`
+- `SYSROOT`
 - `CC`
 - `CFLAGS`
 
@@ -101,3 +100,4 @@ This project adheres to [Semantic Versioning].
 The `CHANGELOG.md` file details notable changes over time.
 
 [Semantic Versioning]: https://semver.org/spec/v2.0.0.html
+[`libsensors`]: https://github.com/lm-sensors/lm-sensors

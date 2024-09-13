@@ -2,6 +2,16 @@
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.15] - 2024-09-12
+
+### Added
+
+- Support for cross-compilation.
+  - The `clang` parameter `--target=` is passed to `bindgen`.
+  - If one of the environment variables `SYSROOT`, `TARGET_SYSROOT`, `SYSROOT_<target-triple>`
+    or `SYSROOT_<TARGET_TRIPLE>` is defined, then the `clang` parameter `--sysroot=` is passed
+    to `bindgen`.
+
 ## [0.2.14] - 2024-09-12
 
 ### Changed

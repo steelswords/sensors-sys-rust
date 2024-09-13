@@ -18,18 +18,20 @@ fn main() {
     let target =
         env::var("TARGET").expect("sensors-sys: Environment variable 'TARGET' was not defined");
 
+    if !target.contains("-linux-") || target.ends_with("-kernel") {
+        return; // Nothing to build for this architecture.
+    }
+
     let out_dir = env::var_os("OUT_DIR")
         .map(PathBuf::from)
         .expect("sensors-sys: Environment variable 'OUT_DIR' was not defined");
 
     println!("cargo:root={}", path_to_str(&out_dir));
 
-    if !target.contains("-linux-") || target.ends_with("-kernel") {
-        return; // Nothing to build for this architecture.
-    }
+    let sysroot = target_env_var_os("SYSROOT", &target).map(PathBuf::from);
 
     let explicit_static = get_static_linking(&target);
-    let compiler_search_paths = get_compiler_search_paths(&target);
+    let compiler_search_paths = get_compiler_search_paths(&target, sysroot.as_deref());
 
     let docs_only_mode = Some(OsStr::new("1")) == env::var_os("DOCS_RS").as_deref();
     if docs_only_mode {
@@ -49,6 +51,8 @@ fn main() {
     );
 
     generate_bindings(
+        &target,
+        sysroot.as_deref(),
         &out_dir,
         &include_path,
         if docs_only_mode {
@@ -75,7 +79,7 @@ fn get_static_linking(target: &str) -> Option<bool> {
     target_env_var_os("LMSENSORS_STATIC", target).map(|v| v == "1" || v == "true")
 }
 
-fn get_compiler_search_paths(target: &str) -> CompilerSearchPaths {
+fn get_compiler_search_paths(target: &str, sysroot: Option<&Path>) -> CompilerSearchPaths {
     let explicit_path = target_env_var_os("LMSENSORS_PATH", target).map(PathBuf::from);
 
     let mut include_dir = target_env_var_os("LMSENSORS_INCLUDE_DIR", target).map(PathBuf::from);
@@ -95,7 +99,7 @@ fn get_compiler_search_paths(target: &str) -> CompilerSearchPaths {
         }
     }
 
-    CompilerSearchPaths::new(include_dir, link_dir)
+    CompilerSearchPaths::new(sysroot, include_dir, link_dir)
 }
 
 #[derive(Debug)]
@@ -105,13 +109,17 @@ struct CompilerSearchPaths {
 }
 
 impl CompilerSearchPaths {
-    fn new(include_dir: Option<PathBuf>, link_dir: Option<PathBuf>) -> Self {
+    fn new(
+        sysroot: Option<&Path>,
+        include_dir: Option<PathBuf>,
+        link_dir: Option<PathBuf>,
+    ) -> Self {
         env::set_var("LANG", "C");
 
-        let include_paths = Self::get_compiler_include_paths(include_dir)
+        let include_paths = Self::get_compiler_include_paths(sysroot, include_dir)
             .expect("sensors-sys: Failed to discover default compiler search paths");
 
-        let link_paths = Self::get_compiler_link_paths(link_dir)
+        let link_paths = Self::get_compiler_link_paths(sysroot, link_dir)
             .expect("sensors-sys: Failed to discover default linker search paths");
 
         CompilerSearchPaths {
@@ -120,8 +128,16 @@ impl CompilerSearchPaths {
         }
     }
 
-    fn get_compiler_include_paths(include_dir: Option<PathBuf>) -> io::Result<Vec<PathBuf>> {
+    fn get_compiler_include_paths(
+        sysroot: Option<&Path>,
+        include_dir: Option<PathBuf>,
+    ) -> io::Result<Vec<PathBuf>> {
         let mut compiler_builder = cc::Build::new();
+
+        if let Some(sysroot) = sysroot.map(Path::as_os_str).map(OsStr::to_str) {
+            let sysroot = sysroot.expect("SYSROOT is not encoded in UTF-8");
+            compiler_builder.flag(format!("--sysroot={sysroot}"));
+        }
 
         if let Some(include_dir) = include_dir.as_deref() {
             compiler_builder.include(include_dir);
@@ -171,8 +187,16 @@ impl CompilerSearchPaths {
         Ok(paths)
     }
 
-    fn get_compiler_link_paths(link_dir: Option<PathBuf>) -> io::Result<Vec<PathBuf>> {
+    fn get_compiler_link_paths(
+        sysroot: Option<&Path>,
+        link_dir: Option<PathBuf>,
+    ) -> io::Result<Vec<PathBuf>> {
         let mut compiler_builder = cc::Build::new();
+
+        if let Some(sysroot) = sysroot.map(Path::as_os_str).map(OsStr::to_str) {
+            let sysroot = sysroot.expect("SYSROOT is not encoded in UTF-8");
+            compiler_builder.flag(format!("--sysroot={sysroot}"));
+        }
 
         if let Some(link_dir) = link_dir.as_deref() {
             compiler_builder.flag("-L").flag(path_to_str(link_dir));
@@ -342,7 +366,13 @@ fn find_and_output_lib_dir(
     }
 }
 
-fn generate_bindings(out_dir: &Path, include_path: &Path, header: &str) {
+fn generate_bindings(
+    target: &str,
+    sysroot: Option<&Path>,
+    out_dir: &Path,
+    include_path: &Path,
+    header: &str,
+) {
     let mut builder = bindgen::Builder::default()
         .parse_callbacks(Box::new(bindgen::CargoCallbacks::new()))
         .default_enum_style(bindgen::EnumVariation::ModuleConsts)
@@ -353,7 +383,13 @@ fn generate_bindings(out_dir: &Path, include_path: &Path, header: &str) {
         .derive_eq(true)
         .derive_ord(true)
         .impl_debug(true)
+        .clang_arg(format!("--target={target}"))
         .clang_args(&["-I", path_to_str(include_path)]);
+
+    if let Some(sysroot) = sysroot.map(Path::as_os_str).map(OsStr::to_str) {
+        let sysroot = sysroot.expect("SYSROOT is not encoded in UTF-8");
+        builder = builder.clang_arg(format!("--sysroot={sysroot}"));
+    }
 
     // Make the `FILE` type opaque, so bindgen does not pull other types from the
     // standard library.
