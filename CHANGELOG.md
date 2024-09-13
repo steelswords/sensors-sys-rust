@@ -2,6 +2,12 @@
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.14] - 2024-09-12
+
+### Changed
+
+- Updated dependencies.
+
 ## [0.2.13] - 2024-07-28
 
 ### Changed
