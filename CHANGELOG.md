@@ -2,6 +2,16 @@
 
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.16] - 2024-11-23
+
+### Changed
+
+- Translated some target triplets from `rustc` to `clang` formats.
+
+  See: https://github.com/rust-lang/rust-bindgen/issues/2136
+
+Thank you very much, *NoisyCoil*.
+
 ## [0.2.15] - 2024-09-12
 
 ### Added

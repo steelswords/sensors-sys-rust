@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::{env, io, process, str};
@@ -366,6 +367,23 @@ fn find_and_output_lib_dir(
     }
 }
 
+// See: https://github.com/rust-lang/rust-bindgen/issues/2136
+fn translate_rustc_target_to_clang(rustc_target: &str) -> Cow<str> {
+    if let Some(suffix) = rustc_target.strip_prefix("riscv32") {
+        let suffix = suffix.trim_start_matches(|c| c != '-');
+        Cow::Owned(format!("riscv32{suffix}"))
+    } else if let Some(suffix) = rustc_target.strip_prefix("riscv64") {
+        let suffix = suffix.trim_start_matches(|c| c != '-');
+        Cow::Owned(format!("riscv64{suffix}"))
+    } else if let Some(suffix) = rustc_target.strip_prefix("aarch64-apple-") {
+        Cow::Owned(format!("arm64-apple-{suffix}"))
+    } else if let Some(prefix) = rustc_target.strip_suffix("-espidf") {
+        Cow::Owned(format!("{prefix}-elf"))
+    } else {
+        Cow::Borrowed(rustc_target)
+    }
+}
+
 fn generate_bindings(
     target: &str,
     sysroot: Option<&Path>,
@@ -373,6 +391,8 @@ fn generate_bindings(
     include_path: &Path,
     header: &str,
 ) {
+    let clang_target = translate_rustc_target_to_clang(target);
+
     let mut builder = bindgen::Builder::default()
         .parse_callbacks(Box::new(bindgen::CargoCallbacks::new()))
         .default_enum_style(bindgen::EnumVariation::ModuleConsts)
@@ -383,7 +403,7 @@ fn generate_bindings(
         .derive_eq(true)
         .derive_ord(true)
         .impl_debug(true)
-        .clang_arg(format!("--target={target}"))
+        .clang_arg(format!("--target={clang_target}"))
         .clang_args(&["-I", path_to_str(include_path)]);
 
     if let Some(sysroot) = sysroot.map(Path::as_os_str).map(OsStr::to_str) {
