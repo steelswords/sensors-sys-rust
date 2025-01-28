@@ -25,7 +25,7 @@ categories = [
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [build-dependencies]
-bindgen = { version = "0.70" }
+bindgen = { version = "0.71" }
 walkdir = { version = "2" }
 dunce   = { version = "1" }
 cc      = { version = "1" }
