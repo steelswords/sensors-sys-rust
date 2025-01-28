@@ -1,0 +1,41 @@
+when:
+  - event: [manual, push, pull_request]
+    branch: main
+
+depends_on:
+  - build-x86_64-linux-gnu
+
+matrix:
+  include:
+    - RUST_TRIPLE: aarch64-unknown-linux-gnu
+      DEBIAN_TRIPLE: aarch64-linux-gnu
+      DEBIAN_ARCH: arm64
+      QEMU_ARCH: aarch64
+    - RUST_TRIPLE: armv7-unknown-linux-gnueabihf
+      DEBIAN_TRIPLE: arm-linux-gnueabihf
+      DEBIAN_ARCH: armhf
+      QEMU_ARCH: arm
+    #
+    # libc6-dev:riscv64 is unavailable in Debian stable, yet.
+    # See: https://packages.debian.org/stable/riscv64/libc6-dev/download
+    #
+    #- RUST_TRIPLE: riscv64gc-unknown-linux-gnu
+    #  DEBIAN_TRIPLE: riscv64-linux-gnu
+    #  DEBIAN_ARCH: riscv64
+    #  QEMU_ARCH: riscv64
+
+steps:
+  - name: build-${RUST_TRIPLE}
+    image: amd64/rust:latest
+    environment:
+      RUST_BACKTRACE: 1
+      RUST_LOG: trace
+      CARGO_INCREMENTAL: 0
+    commands:
+      - rustup target add ${RUST_TRIPLE}
+      - dpkg --add-architecture ${DEBIAN_ARCH}
+      - apt-get update --quiet
+      - apt-get install --quiet --no-install-recommends --yes libclang1 clang qemu-user gcc-${DEBIAN_TRIPLE} libc6-dev:${DEBIAN_ARCH} libsensors-dev:${DEBIAN_ARCH}
+      - cargo build --verbose --workspace --jobs=1 --target=${RUST_TRIPLE}
+      - cargo test --verbose --workspace --jobs=1 --target=${RUST_TRIPLE} '--config=target.${RUST_TRIPLE}.linker="${DEBIAN_TRIPLE}-gcc"' '--config=target.${RUST_TRIPLE}.runner="qemu-${QEMU_ARCH}"' --no-run
+      - cargo test --verbose --workspace --jobs=1 --target=${RUST_TRIPLE} '--config=target.${RUST_TRIPLE}.linker="${DEBIAN_TRIPLE}-gcc"' '--config=target.${RUST_TRIPLE}.runner="qemu-${QEMU_ARCH}"' -- --test-threads=1 --nocapture
