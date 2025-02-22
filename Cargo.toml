@@ -3,9 +3,9 @@
 [package]
 name          = "sensors-sys"
 description   = "Hardware monitoring in Linux"
-version       = "0.2.16" # Remember to update version in `html_root_url`.
+version       = "0.2.17" # Remember to update version in `html_root_url`.
 authors       = ["Koutheir Attouchi <koutheir@gmail.com>"]
-edition       = "2021"
+edition       = "2024"
 readme        = "README.md"
 license       = "MIT"
 keywords      = ["ffi", "bindings", "sensor", "linux", "monitoring"]

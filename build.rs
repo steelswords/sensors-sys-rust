@@ -115,7 +115,7 @@ impl CompilerSearchPaths {
         include_dir: Option<PathBuf>,
         link_dir: Option<PathBuf>,
     ) -> Self {
-        env::set_var("LANG", "C");
+        unsafe { env::set_var("LANG", "C") };
 
         let include_paths = Self::get_compiler_include_paths(sysroot, include_dir)
             .expect("sensors-sys: Failed to discover default compiler search paths");
