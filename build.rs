@@ -5,10 +5,10 @@ use std::{env, io, process, str};
 
 use walkdir::WalkDir;
 
-static HEADER: &str = r#"
+static HEADER: &str = r"
 #include <sensors/sensors.h>
 #include <sensors/error.h>
-"#;
+";
 
 static HEADER_DOCS_RS: &str = r#"
 #include "src/libsensors-3.6.0/sensors.h"
@@ -61,7 +61,7 @@ fn main() {
         } else {
             HEADER
         },
-    )
+    );
 }
 
 fn path_to_str(path: &Path) -> &str {
@@ -161,8 +161,7 @@ impl CompilerSearchPaths {
         let output = child.wait_with_output()?;
 
         if !output.status.success() {
-            return Err(io::Error::new(
-                io::ErrorKind::Other,
+            return Err(io::Error::other(
                 "Compiler failed to print search directories",
             ));
         }
@@ -216,8 +215,7 @@ impl CompilerSearchPaths {
         let output = child.wait_with_output()?;
 
         if !output.status.success() {
-            return Err(io::Error::new(
-                io::ErrorKind::Other,
+            return Err(io::Error::other(
                 "Compiler failed to print search directories",
             ));
         }
@@ -230,10 +228,7 @@ impl CompilerSearchPaths {
             .map(str::trim)
             .map(|line| line.trim_start_matches('='))
             .ok_or_else(|| {
-                io::Error::new(
-                    io::ErrorKind::Other,
-                    "Compiler search directories format is unrecognized",
-                )
+                io::Error::other("Compiler search directories format is unrecognized")
             })?;
 
         let mut paths = Vec::with_capacity(8);
@@ -292,7 +287,10 @@ fn find_and_output_include_dir(include_paths: &[PathBuf], docs_only_mode: bool) 
     let include_path = if docs_only_mode {
         include_path.unwrap_or_else(|_| PathBuf::from("/inexistent"))
     } else {
-        include_path.expect("sensors-sys: Failed to find 'sensors/sensors.h'. Please make sure the C header files of libsensors are installed and accessible")
+        include_path.expect(
+            "sensors-sys: Failed to find 'sensors/sensors.h'. \
+             Please make sure the C header files of libsensors are installed and accessible",
+        )
     };
 
     rerun_if_dir_changed(&include_path.join("sensors"), !docs_only_mode);
@@ -348,11 +346,11 @@ fn find_and_output_lib_dir(
 
             for &lib_dir in &[link_path, &link_path.join(target), &link_path.join(triplet)] {
                 let lib_path = lib_dir.join(&file_name);
-                if let Ok(md) = lib_path.metadata() {
-                    if md.is_file() {
-                        output_lib_dir(lib_dir, &lib_path, static_lib);
-                        return;
-                    }
+                if let Ok(md) = lib_path.metadata()
+                    && md.is_file()
+                {
+                    output_lib_dir(lib_dir, &lib_path, static_lib);
+                    return;
                 }
             }
         }
@@ -368,7 +366,7 @@ fn find_and_output_lib_dir(
 }
 
 // See: https://github.com/rust-lang/rust-bindgen/issues/2136
-fn translate_rustc_target_to_clang(rustc_target: &str) -> Cow<str> {
+fn translate_rustc_target_to_clang(rustc_target: &str) -> Cow<'_, str> {
     if let Some(suffix) = rustc_target.strip_prefix("riscv32") {
         let suffix = suffix.trim_start_matches(|c| c != '-');
         Cow::Owned(format!("riscv32{suffix}"))
@@ -439,15 +437,15 @@ fn generate_bindings(
 
     bindings
         .write_to_file(out_dir.join("sensors-sys.rs"))
-        .expect("sensors-sys: Failed to write 'sensors-sys.rs'")
+        .expect("sensors-sys: Failed to write 'sensors-sys.rs'");
 }
 
 fn find_file_in_dirs(path_suffix: &str, dirs: &[PathBuf]) -> io::Result<PathBuf> {
     for dir in dirs {
-        if let Ok(md) = dir.join(path_suffix).metadata() {
-            if md.file_type().is_file() {
-                return Ok(dir.clone());
-            }
+        if let Ok(md) = dir.join(path_suffix).metadata()
+            && md.file_type().is_file()
+        {
+            return Ok(dir.clone());
         }
     }
 
