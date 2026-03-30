@@ -34,7 +34,7 @@ pedantic = { level = "warn", priority = -1 }
 #restriction = { level = "warn", priority = -1 }
 
 [build-dependencies]
-bindgen = { version = "0.72" }
+bindgen = { version = "0.72.1" }
 cc      = { version = "1" }
 dunce   = { version = "1" }
 walkdir = { version = "2" }
